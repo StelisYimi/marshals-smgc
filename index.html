@@ -244,9 +244,13 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .cmeta{display:grid;grid-template-columns:repeat(3,1fr);gap:.25em;margin-top:.8em;border-top:1px solid #dbe3dd;padding-top:.7em;font-family:var(--f-mono);font-size:.69em;font-variant-numeric:tabular-nums}
 .cmeta b{display:block;font-family:var(--f-body);font-size:.68em;letter-spacing:.14em;text-transform:uppercase;color:#5b6a61;font-weight:700}
 .cmeta div{min-width:0;overflow-wrap:anywhere}
-.carnet>footer{display:flex;align-items:center;gap:.5em;padding:.5em .7em .7em;border-top:1px solid #eef2ef;background:#f6f8f6}
-.cqr{width:4.3em;height:4.3em;flex:none;background:#fff;border-radius:.25em;image-rendering:pixelated;display:block}
-.cft{font-size:.5em;color:#5b6a61;line-height:1.35;flex:1;min-width:0;text-align:center}
+.carnet>footer{display:flex;align-items:center;gap:.625em;padding:.5em .75em .75em;border-top:1px solid #eef2ef;background:#f6f8f6}
+.cqr{width:3.25em;height:3.25em;flex:none;background:#fff;border-radius:.25em;image-rendering:pixelated;display:block}
+.cft{font-size:.53em;color:#5b6a61;line-height:1.35}
+/* Diseño GVA: logo GVA abajo a la izquierda, texto centrado y QR de beneficios a la derecha */
+.carnet.gva>footer{gap:.5em;padding:.5em .7em .7em}
+.carnet.gva .cqr{width:4.3em;height:4.3em}
+.carnet.gva .cft{font-size:.5em;flex:1;min-width:0;text-align:center}
 .cgva{width:4.6em;height:auto;max-width:none;flex:none;display:block}
 .cft span{display:block;font-family:var(--f-display);font-size:1.4em;color:#123d2a;margin-top:.15em}
 .carwrap{display:grid;justify-items:center}
@@ -3055,7 +3059,7 @@ async function revisarCarga(r, fuente, urls, corregidos){
 }
 
 /* ===================== Versión: avisa y recarga cuando se publica una nueva ===================== */
-const APP_VER = "202611301820";
+const APP_VER = "202611301840";
 async function revisarVersion(){
   try {
     const h = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.text() : "");
@@ -4481,9 +4485,9 @@ const QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.j
 const ORDEN_CARGO = ["Gerente de Operaciones","Capitán de Caddie","Marshal","Starter","Técnico","Agente de Servicio / Caddie"];
 S.car = {list:[], fotos:{}, loaded:false, q:"", clave:undefined};
 const carnetURL = t => `${location.origin}${location.pathname}?carnet=${t}`;
-// El QR del carnet lleva a la página de beneficios de RH (imagen fija, nivel de corrección alto).
+// Diseño clásico: QR de verificación del carnet. Diseño GVA: QR fijo a la página de beneficios de RH.
 const QR_CARNET = "carnets/qr-beneficios-carnet.png";
-function qrData(){ return QR_CARNET; }
+function qrData(c){ if (c.diseno === "gva") return QR_CARNET; try { if (!window.qrcode || !c.token) return null; const q = qrcode(0, "M"); q.addData(carnetURL(c.token)); q.make(); return q.createDataURL(4, 0); } catch(e){ return null; } }
 async function cargarCarnets(){
   const { data, error } = await sb.from("carnets").select("*");
   if (error) throw error;
@@ -4494,13 +4498,14 @@ async function cargarCarnets(){
   S.car.loaded = true;
 }
 function carnetHTML(c){
-  const p = S.perfiles[c.perfil_id] || {nombre:"—"}, foto = c.foto_path && S.car.fotos[c.foto_path], qr = qrData(c.token);
-  return `<article class="carnet" data-car="${c.perfil_id}">
+  const p = S.perfiles[c.perfil_id] || {nombre:"—"}, foto = c.foto_path && S.car.fotos[c.foto_path], qr = qrData(c), gva = c.diseno === "gva";
+  return `<article class="carnet${gva ? " gva" : ""}" data-car="${c.perfil_id}">
     <header><div class="ccrest"><img src="logo.png" alt="Santa Maria Golf Club"></div><div class="cdept">Golf Operations</div></header>
     <div class="cph">${foto ? `<img src="${esc(foto)}" alt="Foto de ${esc(p.nombre)}">` : `<span>Sin foto</span>`}</div>
     <div class="cbody"><h2>${esc(p.nombre)}</h2><div class="crole">${esc(c.cargo || ROLES[p.rol] || "")}</div>
       <div class="cmeta"><div><b>Código</b>${esc(c.codigo || "—")}</div><div><b>Usuario</b>${esc(p.usuario || "—")}</div><div><b>Desde</b>${c.desde || "—"}</div></div></div>
-    <footer><img class="cgva" src="carnets/logo-gva-carnet.png" alt="GVA"><div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div>${qr ? `<img class="cqr" src="${qr}" alt="Código QR: beneficios de Recursos Humanos">` : `<span class="cqr"></span>`}</footer>
+    ${gva ? `<footer><img class="cgva" src="carnets/logo-gva-carnet.png" alt="GVA"><div class="cft">Carnet personal e intransferible<span>SMGC</span></div><img class="cqr" src="${qr}" alt="Código QR: beneficios de Recursos Humanos"></footer>`
+      : `<footer>${qr ? `<img class="cqr" src="${qr}" alt="Código QR de verificación">` : `<span class="cqr"></span>`}<div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div></footer>`}
   </article>`;
 }
 async function abrirMiCarnet(){
@@ -4510,8 +4515,8 @@ async function abrirMiCarnet(){
 }
 function miCarnetHTML(){
   const c = S.car.list.find(x => x.perfil_id === S.me.id);
-  return c ? `<div class="carwrap">${carnetHTML(c).replace('class="carnet"', 'class="carnet" style="--cw:min(300px,78vw)"')}</div>
-      <p class="hint" style="text-align:center;margin:0">Muéstrelo cuando se lo pidan. El código QR lleva a la página de beneficios de Recursos Humanos.</p>
+  return c ? `<div class="carwrap">${carnetHTML(c).replace('class="carnet', 'style="--cw:min(300px,78vw)" class="carnet')}</div>
+      <p class="hint" style="text-align:center;margin:0">Muéstrelo cuando se lo pidan. ${c.diseno === "gva" ? "El código QR lleva a la página de beneficios de Recursos Humanos." : "Al escanear el código QR se comprueba que su carnet está vigente."}</p>
       ${c.foto_path ? "" : `<div class="callout">Su carnet aún no tiene foto. Pídale a su Capitán que la cargue.</div>`}`
     : `<div class="empty"><strong>Aún no tiene carnet</strong>Pídale a su Capitán o al Gerente de Operaciones que lo cree.</div>`;
 }
@@ -4546,9 +4551,9 @@ async function renderCarnets(){
       <button class="btn primary" id="cPrintAll" type="button" ${conFoto ? "" : "disabled"}>Imprimir carnets</button></div>
     ${S.car.clave ? `<div class="callout gold" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 240px"><b>Fotos listas para cargar.</b> Las 19 fotos del equipo están preparadas. Cárguelas una sola vez y quedan guardadas en cada carnet.</span><button class="btn gold" id="cImp" type="button">Cargar las fotos</button></div>` : ""}
     <div class="filters"><label class="f">Buscar<input type="search" id="cQ" value="${esc(S.car.q)}" placeholder="Nombre, usuario, cargo o código"></label></div>
-    ${mio && !q ? `<div class="stack" style="gap:12px"><div class="eyebrow">Su carnet</div><div class="cargrid">${carnetHTML(mio).replace('class="carnet"', 'class="carnet" role="button" tabindex="0"')}</div></div>` : ""}
+    ${mio && !q ? `<div class="stack" style="gap:12px"><div class="eyebrow">Su carnet</div><div class="cargrid">${carnetHTML(mio).replace('class="carnet', 'role="button" tabindex="0" class="carnet')}</div></div>` : ""}
     ${sin.length ? `<div class="panel stack" style="gap:8px"><h2>Cuentas sin carnet <span class="pill p-ord">${sin.length}</span></h2><div class="chips">${sin.map(p => `<button type="button" class="chip" data-nuevo="${p.id}">Crear carnet de ${esc(p.nombre)}</button>`).join("")}</div></div>` : ""}
-    ${L.length ? cargos.map(g => `<div class="stack" style="gap:12px"><div class="eyebrow">${esc(g || "Sin cargo")} · ${L.filter(c => c.cargo === g).length}</div><div class="cargrid">${L.filter(c => c.cargo === g).map(carnetHTML).join("").replaceAll('class="carnet"', 'class="carnet" role="button" tabindex="0"')}</div></div>`).join("")
+    ${L.length ? cargos.map(g => `<div class="stack" style="gap:12px"><div class="eyebrow">${esc(g || "Sin cargo")} · ${L.filter(c => c.cargo === g).length}</div><div class="cargrid">${L.filter(c => c.cargo === g).map(carnetHTML).join("").replaceAll('class="carnet', 'role="button" tabindex="0" class="carnet')}</div></div>`).join("")
       : `<div class="empty"><strong>Nadie coincide</strong>Pruebe con otro nombre o cargo.</div>`}`;
   const qi = $("#cQ"); qi.oninput = () => { S.car.q = qi.value; clearTimeout(renderCarnets._t); renderCarnets._t = setTimeout(() => { const pos = qi.selectionStart; renderCarnets().then(() => { const n = $("#cQ"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }); }, 250); };
   $("#cPrintAll").onclick = () => imprimirCarnets(L.filter(c => c.foto_path));
@@ -4593,7 +4598,7 @@ function editarCarnet(pid){
   const c = prev0 ? {...prev0} : {perfil_id:pid, codigo:"", cargo:ROLES[p.rol] || "", desde:new Date().getFullYear(), token:null, foto_path:null};
   const cargos = [...new Set(ORDEN_CARGO.concat(S.car.list.map(x => x.cargo).filter(Boolean)))];
   openSheet(`<div class="sheet-head"><div><div class="eyebrow">${nuevo ? "Nuevo carnet" : "Carnet"} · ${esc(p.usuario || "correo")}</div><h2 style="font-family:var(--f-display);font-weight:400;font-size:22px">${esc(p.nombre)}</h2></div><button class="btn ghost x" data-x type="button">Cancelar</button></div>
-    <div class="careditor"><div class="carwrap" id="cePrev" style="flex:0 0 auto">${carnetHTML(c).replace('class="carnet"', 'class="carnet" style="--cw:220px"')}</div>
+    <div class="careditor"><div class="carwrap" id="cePrev" style="flex:0 0 auto">${carnetHTML(c).replace('class="carnet', 'style="--cw:220px" class="carnet')}</div>
       <div class="stack" style="gap:10px;flex:1 1 240px">
         <label class="f">${c.foto_path ? "Cambiar foto" : "Foto"}<input type="file" id="ceFoto" accept="image/*"></label>
         <p class="hint" style="margin:-4px 0 0">De frente y con buena luz. Se recorta sola al formato del carnet.</p>
@@ -4607,7 +4612,7 @@ function editarCarnet(pid){
   let blob = null;
   const pintar = () => { const t = {...c, codigo:$("#ceCod").value.trim(), cargo:$("#ceCar").value.trim(), desde:parseInt($("#ceDes").value, 10) || null};
     if (blob) { if (S.car.fotos.__nueva) URL.revokeObjectURL(S.car.fotos.__nueva); S.car.fotos.__nueva = URL.createObjectURL(blob); t.foto_path = "__nueva"; }
-    $("#cePrev").innerHTML = carnetHTML(t).replace('class="carnet"', 'class="carnet" style="--cw:220px"'); };
+    $("#cePrev").innerHTML = carnetHTML(t).replace('class="carnet', 'style="--cw:220px" class="carnet'); };
   ["#ceCod", "#ceCar", "#ceDes"].forEach(id => $(id).oninput = pintar);
   $("#ceFoto").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { blob = await recortar34(f); $("#ceErr").textContent = ""; pintar(); } catch(x){ $("#ceErr").textContent = "No se pudo leer la foto. Pruebe con otra."; } };
   if ($("#cePrint")) $("#cePrint").onclick = () => { closeSheet(); imprimirCarnets([prev0]); };
