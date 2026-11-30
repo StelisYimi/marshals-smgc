@@ -244,9 +244,10 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .cmeta{display:grid;grid-template-columns:repeat(3,1fr);gap:.25em;margin-top:.8em;border-top:1px solid #dbe3dd;padding-top:.7em;font-family:var(--f-mono);font-size:.69em;font-variant-numeric:tabular-nums}
 .cmeta b{display:block;font-family:var(--f-body);font-size:.68em;letter-spacing:.14em;text-transform:uppercase;color:#5b6a61;font-weight:700}
 .cmeta div{min-width:0;overflow-wrap:anywhere}
-.carnet>footer{display:flex;align-items:center;gap:.625em;padding:.5em .75em .75em;border-top:1px solid #eef2ef;background:#f6f8f6}
+.carnet>footer{display:flex;align-items:center;gap:.5em;padding:.5em .7em .7em;border-top:1px solid #eef2ef;background:#f6f8f6}
 .cqr{width:4.3em;height:4.3em;flex:none;background:#fff;border-radius:.25em;image-rendering:pixelated;display:block}
-.cft{font-size:.53em;color:#5b6a61;line-height:1.35}
+.cft{font-size:.5em;color:#5b6a61;line-height:1.35;flex:1;min-width:0;text-align:center}
+.cgva{width:4.6em;height:auto;max-width:none;flex:none;display:block}
 .cft span{display:block;font-family:var(--f-display);font-size:1.4em;color:#123d2a;margin-top:.15em}
 .carwrap{display:grid;justify-items:center}
 .cargrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;justify-items:center}
@@ -3054,7 +3055,7 @@ async function revisarCarga(r, fuente, urls, corregidos){
 }
 
 /* ===================== Versión: avisa y recarga cuando se publica una nueva ===================== */
-const APP_VER = "202611301810";
+const APP_VER = "202611301820";
 async function revisarVersion(){
   try {
     const h = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.text() : "");
@@ -4499,7 +4500,7 @@ function carnetHTML(c){
     <div class="cph">${foto ? `<img src="${esc(foto)}" alt="Foto de ${esc(p.nombre)}">` : `<span>Sin foto</span>`}</div>
     <div class="cbody"><h2>${esc(p.nombre)}</h2><div class="crole">${esc(c.cargo || ROLES[p.rol] || "")}</div>
       <div class="cmeta"><div><b>Código</b>${esc(c.codigo || "—")}</div><div><b>Usuario</b>${esc(p.usuario || "—")}</div><div><b>Desde</b>${c.desde || "—"}</div></div></div>
-    <footer>${qr ? `<img class="cqr" src="${qr}" alt="Código QR: beneficios de Recursos Humanos">` : `<span class="cqr"></span>`}<div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div></footer>
+    <footer><img class="cgva" src="carnets/logo-gva-carnet.png" alt="GVA"><div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div>${qr ? `<img class="cqr" src="${qr}" alt="Código QR: beneficios de Recursos Humanos">` : `<span class="cqr"></span>`}</footer>
   </article>`;
 }
 async function abrirMiCarnet(){
