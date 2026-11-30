@@ -245,7 +245,7 @@ td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 .cmeta b{display:block;font-family:var(--f-body);font-size:.68em;letter-spacing:.14em;text-transform:uppercase;color:#5b6a61;font-weight:700}
 .cmeta div{min-width:0;overflow-wrap:anywhere}
 .carnet>footer{display:flex;align-items:center;gap:.625em;padding:.5em .75em .75em;border-top:1px solid #eef2ef;background:#f6f8f6}
-.cqr{width:3.25em;height:3.25em;flex:none;background:#fff;border-radius:.25em;image-rendering:pixelated;display:block}
+.cqr{width:4.3em;height:4.3em;flex:none;background:#fff;border-radius:.25em;image-rendering:pixelated;display:block}
 .cft{font-size:.53em;color:#5b6a61;line-height:1.35}
 .cft span{display:block;font-family:var(--f-display);font-size:1.4em;color:#123d2a;margin-top:.15em}
 .carwrap{display:grid;justify-items:center}
@@ -3054,7 +3054,7 @@ async function revisarCarga(r, fuente, urls, corregidos){
 }
 
 /* ===================== Versión: avisa y recarga cuando se publica una nueva ===================== */
-const APP_VER = "202611211250";
+const APP_VER = "202611301810";
 async function revisarVersion(){
   try {
     const h = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}).then(r => r.ok ? r.text() : "");
@@ -4480,7 +4480,9 @@ const QR_URL = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.j
 const ORDEN_CARGO = ["Gerente de Operaciones","Capitán de Caddie","Marshal","Starter","Técnico","Agente de Servicio / Caddie"];
 S.car = {list:[], fotos:{}, loaded:false, q:"", clave:undefined};
 const carnetURL = t => `${location.origin}${location.pathname}?carnet=${t}`;
-function qrData(t){ try { if (!window.qrcode || !t) return null; const q = qrcode(0, "M"); q.addData(carnetURL(t)); q.make(); return q.createDataURL(4, 0); } catch(e){ return null; } }
+// El QR del carnet lleva a la página de beneficios de RH (imagen fija, nivel de corrección alto).
+const QR_CARNET = "carnets/qr-beneficios-carnet.png";
+function qrData(){ return QR_CARNET; }
 async function cargarCarnets(){
   const { data, error } = await sb.from("carnets").select("*");
   if (error) throw error;
@@ -4497,7 +4499,7 @@ function carnetHTML(c){
     <div class="cph">${foto ? `<img src="${esc(foto)}" alt="Foto de ${esc(p.nombre)}">` : `<span>Sin foto</span>`}</div>
     <div class="cbody"><h2>${esc(p.nombre)}</h2><div class="crole">${esc(c.cargo || ROLES[p.rol] || "")}</div>
       <div class="cmeta"><div><b>Código</b>${esc(c.codigo || "—")}</div><div><b>Usuario</b>${esc(p.usuario || "—")}</div><div><b>Desde</b>${c.desde || "—"}</div></div></div>
-    <footer>${qr ? `<img class="cqr" src="${qr}" alt="Código QR de verificación">` : `<span class="cqr"></span>`}<div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div></footer>
+    <footer>${qr ? `<img class="cqr" src="${qr}" alt="Código QR: beneficios de Recursos Humanos">` : `<span class="cqr"></span>`}<div class="cft">Carnet personal e intransferible<span>SMGC · Staff</span></div></footer>
   </article>`;
 }
 async function abrirMiCarnet(){
@@ -4508,7 +4510,7 @@ async function abrirMiCarnet(){
 function miCarnetHTML(){
   const c = S.car.list.find(x => x.perfil_id === S.me.id);
   return c ? `<div class="carwrap">${carnetHTML(c).replace('class="carnet"', 'class="carnet" style="--cw:min(300px,78vw)"')}</div>
-      <p class="hint" style="text-align:center;margin:0">Muéstrelo cuando se lo pidan. Al escanear el código QR se comprueba que su carnet está vigente.</p>
+      <p class="hint" style="text-align:center;margin:0">Muéstrelo cuando se lo pidan. El código QR lleva a la página de beneficios de Recursos Humanos.</p>
       ${c.foto_path ? "" : `<div class="callout">Su carnet aún no tiene foto. Pídale a su Capitán que la cargue.</div>`}`
     : `<div class="empty"><strong>Aún no tiene carnet</strong>Pídale a su Capitán o al Gerente de Operaciones que lo cree.</div>`;
 }
